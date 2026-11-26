@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Community — StreamVibe</title>
+    <meta name="description" content="Read and post community tweets on StreamVibe." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+        .tweet-layout {
+            margin-top: var(--navbar-h);
+            margin-left: var(--sidebar-w);
+            padding: 32px 24px;
+            min-height: calc(100vh - var(--navbar-h));
+            transition: margin-left var(--transition);
+            max-width: calc(var(--sidebar-w) + 720px);
+        }
+        .tweet-layout.sidebar-collapsed { margin-left: var(--sidebar-w-sm); }
+
+        .tweet-page-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 6px; }
+        .tweet-page-sub { color: var(--text-secondary); margin-bottom: 28px; font-size: 0.9rem; }
+
+        .compose-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 20px;
+            margin-bottom: 24px;
+            display: none;
+        }
+        .compose-box.visible { display: block; }
+        .compose-inner {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        .compose-avatar {
+            width: 42px; height: 42px; border-radius: 50%;
+            object-fit: cover; flex-shrink: 0;
+            border: 2px solid var(--accent-1);
+        }
+        .compose-right { flex: 1; }
+        .compose-textarea {
+            width: 100%; background: transparent; border: none; outline: none;
+            color: var(--text-primary); font-size: 0.95rem; font-family: inherit;
+            resize: none; min-height: 80px; line-height: 1.6;
+        }
+        .compose-textarea::placeholder { color: var(--text-secondary); }
+        .compose-footer {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-top: 12px;
+            padding-top: 12px; border-top: 1px solid var(--border);
+        }
+        .compose-char { font-size: 0.78rem; color: var(--text-secondary); }
+        .compose-char.warn { color: var(--red); }
+
+        .tweets-feed { display: flex; flex-direction: column; gap: 16px; }
+
+        .tweet-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 20px;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .tweet-card:hover {
+            border-color: rgba(124,58,237,0.25);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .tweet-header {
+            display: flex; align-items: center;
+            gap: 12px; margin-bottom: 14px;
+        }
+        .tweet-avatar {
+            width: 44px; height: 44px; border-radius: 50%;
+            object-fit: cover; flex-shrink: 0;
+        }
+        .tweet-user-info { flex: 1; }
+        .tweet-user-name { font-size: 0.9rem; font-weight: 700; }
+        .tweet-user-handle { font-size: 0.78rem; color: var(--text-secondary); }
+        .tweet-time { font-size: 0.78rem; color: var(--text-secondary); flex-shrink: 0; }
+
+        .tweet-content {
+            font-size: 0.93rem; line-height: 1.7;
+            color: var(--text-primary); margin-bottom: 16px;
+            word-break: break-word;
+        }
+        .tweet-actions {
+            display: flex; gap: 12px; align-items: center;
+        }
+        .tweet-action-btn {
+            display: flex; align-items: center; gap: 6px;
+            background: none; border: none;
+            color: var(--text-secondary); font-size: 0.8rem;
+            padding: 5px 10px; border-radius: var(--radius-sm);
+            transition: all var(--transition); font-family: inherit;
+        }
+        .tweet-action-btn:hover { color: var(--accent-1); background: rgba(124,58,237,0.1); }
+        .tweet-action-btn.liked { color: var(--accent-2); }
+        .tweet-delete-btn {
+            margin-left: auto; color: var(--red);
+        }
+        .tweet-delete-btn:hover { background: rgba(239,68,68,0.1); }
+
+        .edit-tweet-input {
+            width: 100%; background: var(--bg-secondary);
+            border: 1px solid var(--border); border-radius: var(--radius-md);
+            color: var(--text-primary); padding: 10px 14px;
+            font-size: 0.9rem; font-family: inherit; outline: none;
+            margin-bottom: 10px;
+        }
+        .edit-tweet-input:focus {
+            border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .skeleton-tweet {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-xl); padding: 20px;
+        }
+        .skel-header { display: flex; gap: 12px; margin-bottom: 16px; }
+        .skel-circle {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: var(--bg-elevated); flex-shrink: 0;
+            animation: shimmer 1.5s infinite;
+            background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-hover) 50%, var(--bg-elevated) 75%);
+            background-size: 200% 100%;
+        }
+        .skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .skel-line {
+            height: 12px; border-radius: 6px;
+            background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-hover) 50%, var(--bg-elevated) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        .login-prompt {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-xl); padding: 24px 20px;
+            text-align: center; margin-bottom: 24px;
+        }
+        .login-prompt p { color: var(--text-secondary); margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+<nav class="navbar" id="navbar">
+    <div class="nav-left">
+        <button class="menu-btn" id="menuBtn"><span></span><span></span><span></span></button>
+        <a href="index.html" class="logo">
+            <div class="logo-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="url(#lgTw)"/><polygon points="11,8 22,14 11,20" fill="white"/><defs><linearGradient id="lgTw" x1="0" y1="0" x2="28" y2="28"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs></svg></div>
+            <span>StreamVibe</span>
+        </a>
+    </div>
+    <div class="nav-center">
+        <div class="search-wrapper">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search..." />
+            <button class="search-btn" id="searchBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></button>
+        </div>
+    </div>
+    <div class="nav-right">
+        <div id="guestNav"><a href="login.html" class="btn btn-ghost">Log In</a><a href="register.html" class="btn btn-primary">Register</a></div>
+        <div id="userNav" style="display:none;">
+            <a href="upload.html" class="btn btn-ghost upload-btn">+ Upload</a>
+            <div class="avatar-wrapper" id="avatarWrapper">
+                <img src="" alt="Avatar" class="nav-avatar" id="navAvatar"/>
+                <div class="avatar-dropdown" id="avatarDropdown">
+                    <a href="channel.html" class="dropdown-item">My Channel</a>
+                    <a href="dashboard.html" class="dropdown-item">Dashboard</a>
+                    <hr class="dropdown-divider"/>
+                    <button class="dropdown-item danger" id="logoutBtn">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+<aside class="sidebar" id="sidebar">
+    <nav class="sidebar-nav">
+        <a href="index.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
+        <a href="index.html?tab=trending" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Trending</span></a>
+        <a href="subscriptions.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Subscriptions</span></a>
+        <div class="sidebar-divider"></div>
+        <a href="liked-videos.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg><span>Liked Videos</span></a>
+        <a href="watch-history.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></a>
+        <a href="tweets.html" class="sidebar-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Community</span></a>
+    </nav>
+</aside>
+
+<div class="tweet-layout" id="mainContent">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+        <span style="font-size:1.8rem;">💬</span>
+        <h1 class="tweet-page-title">Community</h1>
+    </div>
+    <p class="tweet-page-sub">Share thoughts, updates and connect with your community</p>
+
+    <!-- Login prompt for guests -->
+    <div class="login-prompt" id="loginPrompt" style="display:none;">
+        <p>Sign in to post and interact with community tweets</p>
+        <a href="login.html" class="btn btn-primary">Sign In</a>
+    </div>
+
+    <!-- Compose box (logged in only) -->
+    <div class="compose-box" id="composeBox">
+        <div class="compose-inner">
+            <img id="composeAvatar" class="compose-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=user" alt="You" />
+            <div class="compose-right">
+                <textarea class="compose-textarea" id="tweetContent" placeholder="What's on your mind?" maxlength="280"></textarea>
+                <div class="compose-footer">
+                    <span class="compose-char" id="tweetCharCount">280 remaining</span>
+                    <button class="btn btn-primary" id="postTweetBtn">Post</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feed -->
+    <div class="tweets-feed" id="tweetsFeed">
+        <div class="skeleton-tweet"><div class="skel-header"><div class="skel-circle"></div><div class="skel-lines"><div class="skel-line" style="width:40%;"></div><div class="skel-line" style="width:60%;"></div></div></div><div class="skel-line" style="width:90%; margin-bottom:8px;"></div><div class="skel-line" style="width:75%;"></div></div>
+        <div class="skeleton-tweet"><div class="skel-header"><div class="skel-circle"></div><div class="skel-lines"><div class="skel-line" style="width:40%;"></div><div class="skel-line" style="width:60%;"></div></div></div><div class="skel-line" style="width:85%; margin-bottom:8px;"></div><div class="skel-line" style="width:70%;"></div></div>
+        <div class="skeleton-tweet"><div class="skel-header"><div class="skel-circle"></div><div class="skel-lines"><div class="skel-line" style="width:40%;"></div><div class="skel-line" style="width:60%;"></div></div></div><div class="skel-line" style="width:80%;"></div></div>
+    </div>
+
+    <div class="empty-state" id="tweetsEmpty" style="display:none;">
+        <div class="empty-icon">💬</div>
+        <h2>No posts yet</h2>
+        <p>Be the first to post something in the community!</p>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script>
+(function(){
+    const user = window.currentUser;
+    const loggedIn = window.isLoggedIn;
+
+    // Show compose box if logged in
+    if(loggedIn && user) {
+        document.getElementById('composeBox').classList.add('visible');
+        const av = user.avatar || ('https://api.dicebear.com/7.x/avataaars/svg?seed=' + (user.username || 'user'));
+        document.getElementById('composeAvatar').src = av;
+    } else {
+        document.getElementById('loginPrompt').style.display = 'block';
+    }
+
+    // Char counter
+    const tweetInput = document.getElementById('tweetContent');
+    const charCount  = document.getElementById('tweetCharCount');
+    tweetInput?.addEventListener('input', function() {
+        const rem = 280 - this.value.length;
+        charCount.textContent = rem + ' remaining';
+        charCount.classList.toggle('warn', rem < 30);
+    });
+
+    // Build tweet card HTML
+    function buildTweetCard(t, isOwn) {
+        const av = t.owner?.avatar || ('https://api.dicebear.com/7.x/avataaars/svg?seed=' + (t.owner?.username || 'anon'));
+        const name = t.owner?.fullName || t.owner?.username || 'User';
+        const handle = t.owner?.username ? '@' + t.owner.username : '';
+        const when = timeAgo(t.createdAt);
+        const deleteBtn = isOwn ? `<button class="tweet-action-btn tweet-delete-btn" data-id="${t._id}" title="Delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Delete</button>` : '';
+        return `<div class="tweet-card" id="tweet-${t._id}">
+            <div class="tweet-header">
+                <img src="${av}" alt="${name}" class="tweet-avatar" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=${handle}'" />
+                <div class="tweet-user-info">
+                    <div class="tweet-user-name">${name}</div>
+                    <div class="tweet-user-handle">${handle}</div>
+                </div>
+                <div class="tweet-time">${when}</div>
+            </div>
+            <div class="tweet-content">${t.content}</div>
+            <div class="tweet-actions">
+                <button class="tweet-action-btn like-tweet-btn" data-id="${t._id}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg>Like
+                </button>
+                ${deleteBtn}
+            </div>
+        </div>`;
+    }
+
+    async function loadTweets() {
+        const feed  = document.getElementById('tweetsFeed');
+        const empty = document.getElementById('tweetsEmpty');
+        try {
+            if(!user?._id) {
+                // Try to load a generic user's tweets (demo mode)
+                feed.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            const res    = await Tweets.getUserAll(user._id);
+            const tweets = res?.data || [];
+            feed.innerHTML = '';
+            if(!tweets.length) { empty.style.display = 'block'; return; }
+            feed.innerHTML = tweets.map(t => buildTweetCard(t, true)).join('');
+            attachTweetActions();
+        } catch(err) {
+            feed.innerHTML = '';
+            empty.style.display = 'block';
+        }
+    }
+
+    function attachTweetActions() {
+        // Delete
+        document.querySelectorAll('.tweet-delete-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.id;
+                try {
+                    await Tweets.delete(id);
+                    document.getElementById('tweet-' + id)?.remove();
+                    showToast('Tweet deleted', 'success');
+                    if(!document.querySelector('.tweet-card')) {
+                        document.getElementById('tweetsEmpty').style.display = 'block';
+                    }
+                } catch(err) { showToast('Failed to delete tweet', 'error'); }
+            });
+        });
+        // Like
+        document.querySelectorAll('.like-tweet-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if(!loggedIn) { window.location.href = 'login.html'; return; }
+                const id = btn.dataset.id;
+                btn.classList.toggle('liked');
+                try { await Likes.toggleTweet(id); } catch(_) {}
+            });
+        });
+    }
+
+    // Post tweet
+    document.getElementById('postTweetBtn')?.addEventListener('click', async () => {
+        const content = tweetInput.value.trim();
+        if(!content) { showToast('Please write something first!', 'error'); return; }
+        try {
+            const res = await Tweets.create({ content });
+            const tweet = res?.data;
+            const feed = document.getElementById('tweetsFeed');
+            document.getElementById('tweetsEmpty').style.display = 'none';
+            feed.insertAdjacentHTML('afterbegin', buildTweetCard(tweet || { _id: Date.now(), content, owner: user, createdAt: new Date().toISOString() }, true));
+            attachTweetActions();
+            tweetInput.value = '';
+            charCount.textContent = '280 remaining';
+            charCount.classList.remove('warn');
+            showToast('Tweet posted! 🎉', 'success');
+        } catch(err) {
+            showToast(err.message || 'Failed to post tweet', 'error');
+        }
+    });
+
+    loadTweets();
+})();
+</script>
+</body>
+</html>

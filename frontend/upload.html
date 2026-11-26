@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Upload Video — StreamVibe</title>
+    <meta name="description" content="Upload your video to StreamVibe. Share your content with thousands of viewers." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+        .upload-layout {
+            margin-top: var(--navbar-h);
+            margin-left: var(--sidebar-w);
+            padding: 32px 24px;
+            min-height: calc(100vh - var(--navbar-h));
+            transition: margin-left var(--transition);
+        }
+        .upload-layout.sidebar-collapsed { margin-left: var(--sidebar-w-sm); }
+        .upload-container { max-width: 760px; margin: 0 auto; }
+        .upload-header { margin-bottom: 32px; }
+        .upload-header h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 6px; }
+        .upload-header p { color: var(--text-secondary); font-size: 0.9rem; }
+        .upload-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-lg);
+            padding: 60px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--accent-1);
+            background: rgba(124,58,237,0.05);
+        }
+        .drop-zone input[type="file"] {
+            position: absolute; inset: 0; opacity: 0;
+            cursor: pointer; width: 100%; height: 100%;
+        }
+        .drop-zone-icon { font-size: 3.5rem; margin-bottom: 16px; }
+        .drop-zone-text { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+        .drop-zone-sub { font-size: 0.8rem; color: var(--text-secondary); }
+        .drop-zone-file-name { margin-top: 12px; font-size: 0.85rem; color: var(--accent-1); font-weight: 600; }
+        .video-preview-wrapper {
+            position: relative; padding-bottom: 56.25%;
+            background: var(--bg-elevated); border-radius: var(--radius-lg); overflow: hidden;
+        }
+        .video-preview-wrapper video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media(max-width:600px) { .form-grid { grid-template-columns: 1fr; } }
+        .upload-form-group { display: flex; flex-direction: column; gap: 8px; }
+        .upload-form-group.full { grid-column: 1 / -1; }
+        .form-label-u {
+            font-size: 0.82rem; font-weight: 600;
+            color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .form-input-u, .form-textarea-u {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: var(--radius-md); color: var(--text-primary);
+            padding: 11px 14px; font-size: 0.9rem; font-family: inherit;
+            outline: none; transition: border-color var(--transition), box-shadow var(--transition);
+            width: 100%;
+        }
+        .form-input-u:focus, .form-textarea-u:focus {
+            border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .form-textarea-u { resize: vertical; min-height: 100px; }
+        .char-count { font-size: 0.75rem; color: var(--text-secondary); text-align: right; }
+        .thumbnail-upload {
+            border: 2px dashed var(--border); border-radius: var(--radius-md);
+            padding: 20px; text-align: center; cursor: pointer;
+            transition: all var(--transition); position: relative;
+        }
+        .thumbnail-upload:hover { border-color: var(--accent-1); background: rgba(124,58,237,0.05); }
+        .thumbnail-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+        .thumbnail-preview { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--radius-md); display: none; }
+        .thumbnail-placeholder { font-size: 2rem; margin-bottom: 8px; }
+        .thumbnail-text { font-size: 0.82rem; color: var(--text-secondary); }
+        .upload-progress { display: none; flex-direction: column; gap: 10px; }
+        .progress-bar-track { height: 6px; background: var(--bg-elevated); border-radius: 10px; overflow: hidden; }
+        .progress-bar-fill {
+            height: 100%; background: var(--accent-grad);
+            border-radius: 10px; width: 0%; transition: width 0.3s ease;
+        }
+        .progress-text { font-size: 0.82rem; color: var(--text-secondary); text-align: center; }
+        .field-error { color: var(--red); font-size: 0.78rem; display: none; }
+        .field-error.show { display: block; }
+        .upload-actions {
+            display: flex; gap: 12px; justify-content: flex-end;
+            padding-top: 8px; border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar" id="navbar">
+    <div class="nav-left">
+        <button class="menu-btn" id="menuBtn"><span></span><span></span><span></span></button>
+        <a href="index.html" class="logo">
+            <div class="logo-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="url(#lgU)"/><polygon points="11,8 22,14 11,20" fill="white"/><defs><linearGradient id="lgU" x1="0" y1="0" x2="28" y2="28"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs></svg></div>
+            <span>StreamVibe</span>
+        </a>
+    </div>
+    <div class="nav-right">
+        <div id="guestNav"><a href="login.html" class="btn btn-ghost">Log In</a><a href="register.html" class="btn btn-primary">Register</a></div>
+        <div id="userNav" style="display:none;">
+            <div class="avatar-wrapper" id="avatarWrapper">
+                <img src="" alt="Avatar" class="nav-avatar" id="navAvatar"/>
+                <div class="avatar-dropdown" id="avatarDropdown">
+                    <a href="channel.html" class="dropdown-item">My Channel</a>
+                    <a href="dashboard.html" class="dropdown-item">Dashboard</a>
+                    <hr class="dropdown-divider"/>
+                    <button class="dropdown-item danger" id="logoutBtn">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+<aside class="sidebar" id="sidebar">
+    <nav class="sidebar-nav">
+        <a href="index.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
+        <a href="dashboard.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></a>
+        <a href="upload.html" class="sidebar-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Upload</span></a>
+        <a href="channel.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Channel</span></a>
+        <div class="sidebar-divider"></div>
+        <a href="liked-videos.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg><span>Liked Videos</span></a>
+        <a href="watch-history.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></a>
+    </nav>
+</aside>
+<div class="upload-layout" id="mainContent">
+    <div class="upload-container">
+        <div class="upload-header">
+            <h1>Upload a Video</h1>
+            <p>Share your content with the StreamVibe community</p>
+        </div>
+        <div class="upload-card">
+            <div id="dropZone" class="drop-zone">
+                <input type="file" id="videoFile" accept="video/*" />
+                <div class="drop-zone-icon">🎬</div>
+                <div class="drop-zone-text">Drag &amp; drop your video here</div>
+                <div class="drop-zone-sub">MP4, MOV, AVI, MKV supported</div>
+                <div class="drop-zone-file-name" id="videoFileName"></div>
+            </div>
+            <div id="videoPreviewWrapper" class="video-preview-wrapper" style="display:none;">
+                <video id="videoPreview" controls></video>
+            </div>
+            <div class="form-grid">
+                <div class="upload-form-group full">
+                    <label class="form-label-u" for="videoTitle">Title <span style="color:var(--red)">*</span></label>
+                    <input type="text" id="videoTitle" class="form-input-u" placeholder="Give your video a catchy title..." maxlength="100" />
+                    <div class="char-count"><span id="titleCount">0</span>/100</div>
+                    <span class="field-error" id="titleErr">Title is required</span>
+                </div>
+                <div class="upload-form-group full">
+                    <label class="form-label-u" for="videoDescription">Description <span style="color:var(--red)">*</span></label>
+                    <textarea id="videoDescription" class="form-textarea-u" placeholder="Describe your video..." maxlength="2000"></textarea>
+                    <div class="char-count"><span id="descCount">0</span>/2000</div>
+                    <span class="field-error" id="descErr">Description is required</span>
+                </div>
+                <div class="upload-form-group full">
+                    <label class="form-label-u">Thumbnail <span style="color:var(--red)">*</span></label>
+                    <div class="thumbnail-upload" id="thumbUploadZone">
+                        <input type="file" id="thumbnailFile" accept="image/*" />
+                        <div id="thumbPlaceholder">
+                            <div class="thumbnail-placeholder">🖼️</div>
+                            <div class="thumbnail-text">Click to upload thumbnail (16:9 recommended)</div>
+                        </div>
+                        <img id="thumbnailPreview" class="thumbnail-preview" alt="Thumbnail preview" />
+                    </div>
+                    <span class="field-error" id="thumbErr">Thumbnail is required</span>
+                </div>
+            </div>
+            <div class="upload-progress" id="uploadProgress">
+                <div class="progress-bar-track"><div class="progress-bar-fill" id="progressBar"></div></div>
+                <div class="progress-text" id="progressText">Uploading... 0%</div>
+            </div>
+            <div id="uploadApiError" class="field-error" style="font-size:0.85rem;"></div>
+            <div class="upload-actions">
+                <a href="dashboard.html" class="btn btn-ghost">Cancel</a>
+                <button class="btn btn-primary" id="publishBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span id="publishBtnText">Publish Video</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script>
+(function(){
+    if(!window.requireAuth()) return;
+    const videoFileInput   = document.getElementById('videoFile');
+    const thumbFileInput   = document.getElementById('thumbnailFile');
+    const dropZone         = document.getElementById('dropZone');
+    const videoFileName    = document.getElementById('videoFileName');
+    const videoPreviewWrap = document.getElementById('videoPreviewWrapper');
+    const videoPreview     = document.getElementById('videoPreview');
+    const thumbnailPreview = document.getElementById('thumbnailPreview');
+    const thumbPlaceholder = document.getElementById('thumbPlaceholder');
+    const publishBtn       = document.getElementById('publishBtn');
+    const publishBtnText   = document.getElementById('publishBtnText');
+    const progressWrap     = document.getElementById('uploadProgress');
+    const progressBar      = document.getElementById('progressBar');
+    const progressText     = document.getElementById('progressText');
+    const apiError         = document.getElementById('uploadApiError');
+
+    document.getElementById('videoTitle').addEventListener('input', function(){
+        document.getElementById('titleCount').textContent = this.value.length;
+    });
+    document.getElementById('videoDescription').addEventListener('input', function(){
+        document.getElementById('descCount').textContent = this.value.length;
+    });
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault(); dropZone.classList.remove('dragover');
+        if(e.dataTransfer.files[0]) handleVideoFile(e.dataTransfer.files[0]);
+    });
+    videoFileInput.addEventListener('change', () => {
+        if(videoFileInput.files[0]) handleVideoFile(videoFileInput.files[0]);
+    });
+
+    function handleVideoFile(file) {
+        if(!file.type.startsWith('video/')) { showToast('Please select a valid video file', 'error'); return; }
+        videoFileName.textContent = '\u2705 ' + file.name;
+        videoPreview.src = URL.createObjectURL(file);
+        videoPreviewWrap.style.display = 'block';
+        dropZone.style.padding = '20px 24px';
+    }
+
+    thumbFileInput.addEventListener('change', () => {
+        const file = thumbFileInput.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                thumbnailPreview.src = e.target.result;
+                thumbnailPreview.style.display = 'block';
+                thumbPlaceholder.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    publishBtn.addEventListener('click', async () => {
+        apiError.classList.remove('show');
+        const title       = document.getElementById('videoTitle').value.trim();
+        const description = document.getElementById('videoDescription').value.trim();
+        const videoFile   = videoFileInput.files[0];
+        const thumbFile   = thumbFileInput.files[0];
+        let valid = true;
+        const showE = id => { document.getElementById(id).classList.add('show'); valid = false; };
+        const hideE = id => document.getElementById(id).classList.remove('show');
+        title       ? hideE('titleErr') : showE('titleErr');
+        description ? hideE('descErr')  : showE('descErr');
+        thumbFile   ? hideE('thumbErr') : showE('thumbErr');
+        if(!videoFile) { showToast('Please select a video file to upload', 'error'); valid = false; }
+        if(!valid) return;
+
+        publishBtn.disabled = true;
+        publishBtnText.textContent = 'Uploading...';
+        progressWrap.style.display = 'flex';
+        let prog = 0;
+        const tick = setInterval(() => {
+            prog = Math.min(prog + Math.random() * 8, 90);
+            progressBar.style.width = prog + '%';
+            progressText.textContent = 'Uploading... ' + Math.round(prog) + '%';
+        }, 300);
+        try {
+            const fd = new FormData();
+            fd.append('title',       title);
+            fd.append('description', description);
+            fd.append('videoFile',   videoFile);
+            fd.append('thumbnail',   thumbFile);
+            const res = await Videos.publish(fd);
+            clearInterval(tick);
+            progressBar.style.width = '100%';
+            progressText.textContent = 'Upload complete! \u2705';
+            showToast('Video published successfully! \uD83C\uDF89', 'success');
+            setTimeout(() => { window.location.href = 'video.html?id=' + (res?.data?._id || ''); }, 1000);
+        } catch(err) {
+            clearInterval(tick);
+            progressWrap.style.display = 'none';
+            apiError.textContent = err.message || 'Upload failed. Please try again.';
+            apiError.classList.add('show');
+            publishBtn.disabled = false;
+            publishBtnText.textContent = 'Publish Video';
+        }
+    });
+})();
+</script>
+</body>
+</html>

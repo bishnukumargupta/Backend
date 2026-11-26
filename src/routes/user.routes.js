@@ -1,9 +1,20 @@
 import { Router } from "express";
-import{ loginUser, logoutUser,  } from "../controllers/user.controller.js";
-import { registerUser } from "../controllers/user.controller.js";
+import{
+    loginUser,
+    logoutUser,
+    registerUser,
+    refresAccessToken,
+    changeCurrentpassword,
+    getCurrentUser,
+    updateAccountDetails,
+    updateUserAvatar,
+    updateUsercoverImage,
+    getUserChannel,
+    getWatchHistory,
+    getUserChannelprofile
+} from "../controllers/user.controller.js";
 import {upload} from "../middlewares/multer.middleware.js"
 import { verifyJWT } from "../middlewares/auth.middleware.js";
-import { refresAccessToken } from "../controllers/user.controller.js";
 
 const router = Router()
 

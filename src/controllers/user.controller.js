@@ -396,7 +396,44 @@ const getWatchHistory = asyncHandler(async(req, res)=>{
     .json(new ApiResponse(200, user[0].watchHistoryVideos , "Watch history fetched successfully"))
 })
 
-
+const getUserChannelprofile = asyncHandler(async(req, res)=>{
+    const{username} = req.params
+    if(!username?.trim()){
+        throw new ApiError(400, "Username is required")
+    }
+    const channel = await User.aggregate([
+        {
+            $match: {username: username?.toLowerCase()}
+        },
+        {
+            $lookup: {
+                from: "subscriptions",
+                localField: "_id",
+                foreignField: "channel",
+                as: "subscribers"
+            }
+        },
+        {
+            $addFields: {
+                subscribersCount: {$size: "$subscribers"}
+            }
+        },
+        {
+            $project: {
+                fullName: 1,
+                username: 1,
+                avatar: 1,
+                coverImage: 1,
+                subscribersCount: 1,
+                email: 1
+            }
+        }
+    ])
+    if(!channel?.length){
+        throw new ApiError(404, "Channel not found")
+    }
+    return res.status(200).json(new ApiResponse(200, channel[0], "Channel profile fetched successfully"))
+})
 
 export{
     registerUser,
@@ -409,5 +446,6 @@ export{
     updateUserAvatar,
     updateUsercoverImage,
     getUserChannel,
-    getWatchHistory
+    getWatchHistory,
+    getUserChannelprofile
 }

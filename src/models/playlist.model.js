@@ -1,14 +1,17 @@
-import mongoose, {schema} from "mongoose";
+import mongoose, {Schema} from "mongoose";
 
 const playlistSchema = new Schema({
 
     name: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     description: {
         type: String,
-        required: true
+        required: true,
+        trim: true
+
     },
     videos: [{
         type: Schema.Types.ObjectId,

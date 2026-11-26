@@ -1,5 +1,5 @@
-import mongoose, {schema} from "mongoose";
-import mongooseAggregatePaginate from "mongoose-aggregate-v2";
+import mongoose, {Schema} from "mongoose";
+import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2";
 
 const commentSchema = new Schema(
     {
@@ -7,7 +7,7 @@ const commentSchema = new Schema(
             type: String,
             required: true
         },
-        vedio: {
+        video: {
             type: Schema.Types.ObjectId,
             ref: "video"
         },

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Channel — StreamVibe</title>
+    <meta name="description" content="View and manage your StreamVibe channel profile, videos, and subscribers." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+        .channel-layout {
+            margin-top: var(--navbar-h);
+            margin-left: var(--sidebar-w);
+            min-height: calc(100vh - var(--navbar-h));
+            transition: margin-left var(--transition);
+        }
+        .channel-layout.sidebar-collapsed { margin-left: var(--sidebar-w-sm); }
+
+        .channel-cover {
+            height: 220px;
+            background: var(--accent-grad);
+            position: relative;
+            overflow: hidden;
+        }
+        .channel-cover img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .cover-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(to bottom, transparent 60%, rgba(10,10,15,0.8));
+        }
+
+        .channel-profile {
+            padding: 0 32px 24px;
+            display: flex;
+            align-items: flex-end;
+            gap: 24px;
+            margin-top: -60px;
+            position: relative;
+            flex-wrap: wrap;
+        }
+        .channel-avatar-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+        .channel-avatar-xl {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--bg-primary);
+            object-fit: cover;
+            box-shadow: 0 0 30px rgba(124,58,237,0.4);
+        }
+        .channel-meta { flex: 1; min-width: 200px; padding-bottom: 4px; }
+        .channel-display-name {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        .channel-handle { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 8px; }
+        .channel-stats-row {
+            display: flex; gap: 20px; flex-wrap: wrap;
+        }
+        .channel-stat { font-size: 0.85rem; }
+        .channel-stat strong { color: var(--text-primary); font-weight: 700; }
+        .channel-stat span { color: var(--text-secondary); }
+        .channel-actions { display: flex; gap: 10px; padding-bottom: 4px; flex-wrap: wrap; }
+
+        .channel-tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            margin-bottom: 0;
+        }
+        .channel-tab {
+            padding: 12px 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            transition: all var(--transition);
+            margin-bottom: -1px;
+        }
+        .channel-tab:hover { color: var(--text-primary); }
+        .channel-tab.active { color: var(--accent-1); border-bottom-color: var(--accent-1); }
+
+        .channel-content { padding: 28px 32px; }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Edit form */
+        .edit-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 28px;
+            max-width: 560px;
+        }
+        .edit-section h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
+        .edit-form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+        .edit-label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+        .edit-input, .edit-textarea {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: var(--radius-md); color: var(--text-primary);
+            padding: 10px 14px; font-size: 0.9rem; font-family: inherit;
+            outline: none; transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .edit-input:focus, .edit-textarea:focus {
+            border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .edit-textarea { min-height: 80px; resize: vertical; width: 100%; }
+        .edit-input { width: 100%; }
+        .avatar-edit-row {
+            display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+        }
+        .avatar-edit-preview {
+            width: 72px; height: 72px; border-radius: 50%;
+            object-fit: cover; border: 2px solid var(--accent-1);
+        }
+        .avatar-edit-btn { position: relative; overflow: hidden; }
+        .avatar-edit-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .password-section {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-xl); padding: 28px; max-width: 560px; margin-top: 24px;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar" id="navbar">
+    <div class="nav-left">
+        <button class="menu-btn" id="menuBtn"><span></span><span></span><span></span></button>
+        <a href="index.html" class="logo">
+            <div class="logo-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="url(#lgC)"/><polygon points="11,8 22,14 11,20" fill="white"/><defs><linearGradient id="lgC" x1="0" y1="0" x2="28" y2="28"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs></svg></div>
+            <span>StreamVibe</span>
+        </a>
+    </div>
+    <div class="nav-center">
+        <div class="search-wrapper">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search videos..." />
+            <button class="search-btn" id="searchBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></button>
+        </div>
+    </div>
+    <div class="nav-right">
+        <div id="guestNav"><a href="login.html" class="btn btn-ghost">Log In</a><a href="register.html" class="btn btn-primary">Register</a></div>
+        <div id="userNav" style="display:none;">
+            <a href="upload.html" class="btn btn-ghost upload-btn">+ Upload</a>
+            <div class="avatar-wrapper" id="avatarWrapper">
+                <img src="" alt="Avatar" class="nav-avatar" id="navAvatar"/>
+                <div class="avatar-dropdown" id="avatarDropdown">
+                    <a href="channel.html" class="dropdown-item">My Channel</a>
+                    <a href="dashboard.html" class="dropdown-item">Dashboard</a>
+                    <hr class="dropdown-divider"/>
+                    <button class="dropdown-item danger" id="logoutBtn">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+<aside class="sidebar" id="sidebar">
+    <nav class="sidebar-nav">
+        <a href="index.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
+        <a href="index.html?tab=trending" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Trending</span></a>
+        <a href="subscriptions.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Subscriptions</span></a>
+        <div class="sidebar-divider"></div>
+        <a href="liked-videos.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg><span>Liked Videos</span></a>
+        <a href="watch-history.html" class="sidebar-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></a>
+        <a href="channel.html" class="sidebar-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Channel</span></a>
+    </nav>
+</aside>
+
+<div class="channel-layout" id="mainContent">
+    <!-- Cover Image -->
+    <div class="channel-cover" id="coverSection">
+        <img id="coverImg" src="" alt="Cover" style="display:none;" />
+        <div class="cover-overlay"></div>
+    </div>
+
+    <!-- Profile Row -->
+    <div class="channel-profile">
+        <div class="channel-avatar-wrap">
+            <img id="channelAvatarXl" class="channel-avatar-xl" src="https://api.dicebear.com/7.x/avataaars/svg?seed=user" alt="Avatar" />
+        </div>
+        <div class="channel-meta">
+            <div class="channel-display-name" id="channelDisplayName">Loading...</div>
+            <div class="channel-handle" id="channelHandleText"></div>
+            <div class="channel-stats-row">
+                <div class="channel-stat"><strong id="channelSubsCount">—</strong> <span>subscribers</span></div>
+                <div class="channel-stat"><strong id="channelVideosCount">—</strong> <span>videos</span></div>
+            </div>
+        </div>
+        <div class="channel-actions">
+            <a href="upload.html" class="btn btn-primary">+ Upload Video</a>
+            <a href="dashboard.html" class="btn btn-ghost">Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="channel-tabs">
+        <button class="channel-tab active" id="tabVideos" data-tab="videos">Videos</button>
+        <button class="channel-tab" id="tabEdit" data-tab="edit">Edit Profile</button>
+        <button class="channel-tab" id="tabPassword" data-tab="password">Change Password</button>
+    </div>
+
+    <div class="channel-content">
+        <!-- Videos tab -->
+        <div class="tab-panel active" id="panelVideos">
+            <div class="video-grid" id="channelVideoGrid">
+                <div class="video-card skeleton-card"><div class="skeleton-thumb"></div><div class="skeleton-body"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div></div></div>
+                <div class="video-card skeleton-card"><div class="skeleton-thumb"></div><div class="skeleton-body"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div></div></div>
+                <div class="video-card skeleton-card"><div class="skeleton-thumb"></div><div class="skeleton-body"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div></div></div>
+            </div>
+            <div id="channelEmpty" class="empty-state" style="display:none;">
+                <div class="empty-icon">🎬</div>
+                <h2>No videos yet</h2>
+                <p>Start creating by uploading your first video!</p>
+                <a href="upload.html" class="btn btn-primary" style="margin-top:16px;">Upload Video</a>
+            </div>
+        </div>
+
+        <!-- Edit profile tab -->
+        <div class="tab-panel" id="panelEdit">
+            <div class="edit-section">
+                <h2>Edit Profile</h2>
+                <div class="avatar-edit-row">
+                    <img id="editAvatarPreview" class="avatar-edit-preview" src="https://api.dicebear.com/7.x/avataaars/svg?seed=user" alt="Avatar" />
+                    <div>
+                        <div class="avatar-edit-btn btn btn-ghost" style="margin-bottom:8px;">
+                            Change Avatar
+                            <input type="file" id="newAvatarInput" accept="image/*" />
+                        </div>
+                        <div style="font-size:0.78rem; color:var(--text-secondary);">JPG, PNG · Max 2MB</div>
+                    </div>
+                </div>
+                <div class="edit-form-group">
+                    <label class="edit-label" for="editFullName">Full Name</label>
+                    <input type="text" id="editFullName" class="edit-input" placeholder="Your name" />
+                </div>
+                <div class="edit-form-group">
+                    <label class="edit-label" for="editEmail">Email</label>
+                    <input type="email" id="editEmail" class="edit-input" placeholder="you@example.com" />
+                </div>
+                <div id="editApiMsg" style="font-size:0.82rem; margin-bottom:12px; display:none;"></div>
+                <button class="btn btn-primary" id="saveProfileBtn">Save Changes</button>
+            </div>
+        </div>
+
+        <!-- Change Password tab -->
+        <div class="tab-panel" id="panelPassword">
+            <div class="password-section">
+                <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:20px;">Change Password</h2>
+                <div class="edit-form-group">
+                    <label class="edit-label" for="oldPassword">Current Password</label>
+                    <input type="password" id="oldPassword" class="edit-input" placeholder="Current password" />
+                </div>
+                <div class="edit-form-group">
+                    <label class="edit-label" for="newPassword">New Password</label>
+                    <input type="password" id="newPassword" class="edit-input" placeholder="New password (min 6 chars)" />
+                </div>
+                <div class="edit-form-group">
+                    <label class="edit-label" for="confirmNewPassword">Confirm New Password</label>
+                    <input type="password" id="confirmNewPassword" class="edit-input" placeholder="Confirm new password" />
+                </div>
+                <div id="pwApiMsg" style="font-size:0.82rem; margin-bottom:12px; display:none;"></div>
+                <button class="btn btn-primary" id="changePasswordBtn">Update Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script>
+(function(){
+    if(!window.requireAuth()) return;
+
+    const user = window.currentUser || {};
+
+    // Populate header with local data immediately
+    function populateFromUser(u) {
+        document.getElementById('channelDisplayName').textContent = u.fullName || u.username || 'My Channel';
+        document.getElementById('channelHandleText').textContent = '@' + (u.username || '');
+        const av = u.avatar || ('https://api.dicebear.com/7.x/avataaars/svg?seed=' + (u.username || 'user'));
+        document.getElementById('channelAvatarXl').src = av;
+        document.getElementById('editAvatarPreview').src = av;
+        if(u.coverImage) {
+            document.getElementById('coverImg').src = u.coverImage;
+            document.getElementById('coverImg').style.display = 'block';
+        }
+        document.getElementById('editFullName').value = u.fullName || '';
+        document.getElementById('editEmail').value = u.email || '';
+    }
+    populateFromUser(user);
+
+    // Load fresh current user data
+    async function loadCurrentUser() {
+        try {
+            const res = await Auth.currentUser();
+            const u = res?.data || {};
+            populateFromUser(u);
+            // Update stored user
+            localStorage.setItem('currentUser', JSON.stringify(u));
+        } catch(_) {}
+    }
+    loadCurrentUser();
+
+    // Load channel videos (dashboard videos)
+    async function loadChannelVideos() {
+        try {
+            const res = await Dashboard.getVideos();
+            const videos = res?.data || [];
+            const grid = document.getElementById('channelVideoGrid');
+            document.getElementById('channelSubsCount').textContent = '—';
+            document.getElementById('channelVideosCount').textContent = videos.length;
+
+            if(!videos.length) {
+                grid.innerHTML = '';
+                document.getElementById('channelEmpty').style.display = 'block';
+                return;
+            }
+            grid.innerHTML = videos.map((v, i) => buildVideoCard(v, i)).join('');
+        } catch(err) {
+            document.getElementById('channelVideoGrid').innerHTML = '';
+            document.getElementById('channelEmpty').style.display = 'block';
+        }
+    }
+
+    // Load stats for subscriber count
+    async function loadStats() {
+        try {
+            const res = await Dashboard.getStats();
+            const stats = res?.data || {};
+            document.getElementById('channelSubsCount').textContent = formatViews(stats.totalSubscribers || 0);
+        } catch(_) {}
+    }
+    loadChannelVideos();
+    loadStats();
+
+    // Tabs
+    document.querySelectorAll('.channel-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.channel-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById('panel' + tab.dataset.tab.charAt(0).toUpperCase() + tab.dataset.tab.slice(1)).classList.add('active');
+        });
+    });
+
+    // Avatar change
+    document.getElementById('newAvatarInput').addEventListener('change', async function() {
+        const file = this.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = e => { document.getElementById('editAvatarPreview').src = e.target.result; };
+        reader.readAsDataURL(file);
+        try {
+            const fd = new FormData();
+            fd.append('avatar', file);
+            await Auth.updateAvatar(fd);
+            showToast('Avatar updated!', 'success');
+        } catch(err) { showToast(err.message || 'Failed to update avatar', 'error'); }
+    });
+
+    // Save profile
+    document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+        const fullName = document.getElementById('editFullName').value.trim();
+        const email    = document.getElementById('editEmail').value.trim();
+        const msg = document.getElementById('editApiMsg');
+        if(!fullName || !email) { msg.textContent = 'Name and email are required'; msg.style.color = 'var(--red)'; msg.style.display = 'block'; return; }
+        try {
+            await Auth.updateDetails({ fullName, email });
+            msg.textContent = 'Profile updated successfully!';
+            msg.style.color = 'var(--green)';
+            msg.style.display = 'block';
+            showToast('Profile saved!', 'success');
+            setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        } catch(err) {
+            msg.textContent = err.message || 'Update failed';
+            msg.style.color = 'var(--red)';
+            msg.style.display = 'block';
+        }
+    });
+
+    // Change password
+    document.getElementById('changePasswordBtn').addEventListener('click', async () => {
+        const oldPassword     = document.getElementById('oldPassword').value;
+        const newPassword     = document.getElementById('newPassword').value;
+        const confirmNew      = document.getElementById('confirmNewPassword').value;
+        const msg = document.getElementById('pwApiMsg');
+        if(!oldPassword || !newPassword) { msg.textContent = 'All fields are required'; msg.style.color = 'var(--red)'; msg.style.display = 'block'; return; }
+        if(newPassword !== confirmNew) { msg.textContent = 'Passwords do not match'; msg.style.color = 'var(--red)'; msg.style.display = 'block'; return; }
+        if(newPassword.length < 6) { msg.textContent = 'New password must be at least 6 characters'; msg.style.color = 'var(--red)'; msg.style.display = 'block'; return; }
+        try {
+            await Auth.changePassword({ oldPassword, newPassword });
+            msg.textContent = 'Password changed successfully!';
+            msg.style.color = 'var(--green)';
+            msg.style.display = 'block';
+            document.getElementById('oldPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmNewPassword').value = '';
+            showToast('Password updated!', 'success');
+        } catch(err) {
+            msg.textContent = err.message || 'Failed to change password';
+            msg.style.color = 'var(--red)';
+            msg.style.display = 'block';
+        }
+    });
+})();
+</script>
+</body>
+</html>
