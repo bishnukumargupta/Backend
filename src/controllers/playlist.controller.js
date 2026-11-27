@@ -198,18 +198,78 @@ const addVideoToPlaylist = asyncHandler(async (req, res) => {
 const removeVideoFromPlaylist = asyncHandler(async (req, res) => {
     const {playlistId, videoId} = req.params
     // TODO: remove video from playlist
+    if (!isValidObjectId(playlistId) || !isValidObjectId(videoId)) {
+        throw new ApiError(400, "Invalid playlistId or videoId")
+    }
+    const playlist = await Playlist.findById(playlistId)
+    if (!playlist) {
+        throw new ApiError(404, "Playlist not found")
+    }
+    if (!playlist.owner.equals(req.user._id)) {
+        throw new ApiError(403, "You can only modify your own playlists")
+    }
+    if (!playlist.videos.some((id) => id.equals(videoId))) {
+        throw new ApiError(404, "Video not found in the playlist")
+    }
+    playlist.videos.pull(videoId)
+    await playlist.save()
 
+    return res
+        .status(200)
+        .json(new ApiResponse(200, playlist, "Video removed from playlist successfully"))
 })
 
 const deletePlaylist = asyncHandler(async (req, res) => {
     const {playlistId} = req.params
     // TODO: delete playlist
+    if (!isValidObjectId(playlistId)) {
+        throw new ApiError(400, "Invalid playlistId")
+    }
+
+    const playlist = await Playlist.findById(playlistId)
+    if (!playlist) {
+        throw new ApiError(404, "Playlist not found")
+    }
+    if (!playlist.owner.equals(req.user._id)) {
+        throw new ApiError(403, "You can only delete your own playlists")
+    }
+
+    await playlist.deleteOne()
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, { playlistId }, "Playlist deleted successfully"))
 })
 
 const updatePlaylist = asyncHandler(async (req, res) => {
     const {playlistId} = req.params
     const {name, description} = req.body
     //TODO: update playlist
+    if (!isValidObjectId(playlistId)) {
+        throw new ApiError(400, "Invalid playlistId")
+    }
+    if(!name?.trim() && !description?.trim()){
+        throw new ApiError(400, "Name or description is required")
+    }
+
+    const playlist = await Playlist.findById(playlistId)
+    if (!playlist) {
+        throw new ApiError(404, "Playlist not found")
+    }
+    if (!playlist.owner.equals(req.user._id)) {
+        throw new ApiError(403, "You can only update your own playlists")
+    }
+    if (name?.trim()) {
+        playlist.name = name.trim()
+    }
+    if (description?.trim()) {
+        playlist.description = description.trim()
+    }
+    await playlist.save()
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, playlist, "Playlist updated successfully"))
 })
 
 export {
